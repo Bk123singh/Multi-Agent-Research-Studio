@@ -38,19 +38,14 @@ pip install -r requirements.txt
 
 This project expects API keys to be available in your environment.
 
-Set these variables before running:
+Create a `.env` file in the project root:
 
-```bash
-export TAVILY_API_KEY="your_tavily_key"
-export GROQ_API_KEY="your_groq_key"
+```env
+TAVILY_API_KEY=your_tavily_key
+GEMINI_API_KEY=your_gemini_key
 ```
 
-On Windows PowerShell:
-
-```powershell
-$env:TAVILY_API_KEY="your_tavily_key"
-$env:GROQ_API_KEY="your_groq_key"
-```
+Do not commit `.env`. It is already excluded by `.gitignore`.
 
 ## Run Locally
 
