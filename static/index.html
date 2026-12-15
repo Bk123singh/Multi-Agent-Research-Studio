@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Agent Research Studio</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --info-bg: #eff6ff;
+      --info-text: #1e40af;
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .sidebar h2 {
+      font-size: 1.15rem;
+      margin: 0;
+    }
+
+    .sidebar h3 {
+      font-size: 0.95rem;
+      margin: 0 0 0.5rem 0;
+    }
+
+    .sidebar ul {
+      margin: 0;
+      padding-left: 1.15rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .sidebar li {
+      margin-bottom: 0.35rem;
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 0.25rem 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 0.75rem;
+      padding: 0.7rem 1rem;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .main {
+      padding: 2rem 2.5rem;
+      max-width: 1120px;
+      width: 100%;
+    }
+
+    .page-header h1 {
+      margin: 0;
+      font-size: 2rem;
+    }
+
+    .page-header p {
+      margin: 0.35rem 0 1.25rem 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .banner {
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      margin-bottom: 1.1rem;
+      font-size: 0.94rem;
+      font-weight: 500;
+    }
+
+    .banner.info {
+      background: var(--info-bg);
+      color: var(--info-text);
+    }
+
+    .banner.success {
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .banner.error {
+      background: var(--error-bg);
+      color: var(--error-text);
+    }
+
+    .hero-card {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      border-radius: 18px;
+      padding: 1.25rem 1.5rem;
+      color: #ffffff;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-card h3 {
+      margin: 0 0 0.35rem 0;
+      font-size: 1.2rem;
+    }
+
+    .hero-card p {
+      margin: 0;
+      opacity: 0.92;
+      font-size: 0.95rem;
+    }
+
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .agent-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.95rem;
+      background: var(--surface);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    .agent-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+
+    .badge.running {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .badge.done {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .badge.error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .tiny-muted {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.2rem;
+    }
+
+    .tab-btn {
+      padding: 0.6rem 1rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .metric-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .metric-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+      word-break: break-word;
+    }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.85rem;
+      background: var(--bg);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+
+    pre.raw-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      margin: 0.75rem 0 0 0;
+      color: #1e293b;
+    }
+
+    .report-section {
+      margin-bottom: 1.25rem;
+    }
+
+    .report-section h4 {
+      margin: 0 0 0.45rem 0;
+      font-size: 1.08rem;
+      color: var(--text);
+    }
+
+    .report-section p {
+      margin: 0.35rem 0;
+    }
+
+    .report-section ul {
+      margin: 0.4rem 0;
+      padding-left: 1.25rem;
+    }
+
+    .report-section a {
+      color: var(--primary);
+      word-break: break-all;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .agent-grid, .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .main {
+        padding: 1.25rem;
+      }
+      .agent-grid, .metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Research Setup</h2>
+      <form id="research-form">
+        <label for="topic-input">Enter a topic</label>
+        <input
+          id="topic-input"
+          type="text"
+          placeholder="e.g. AI in healthcare"
+          autocomplete="off"
+          required
+        />
+        <button id="run-btn" class="btn-primary" type="submit">Generate report</button>
+      </form>
+
+      <hr class="divider" />
+      <div>
+        <h3>How the agents work</h3>
+        <ul>
+          <li>Search Agent: finds relevant web sources</li>
+          <li>Reader Agent: selects and scrapes the best source</li>
+          <li>Writer Chain: builds the report</li>
+          <li>Critic Chain: reviews the quality of the report</li>
+        </ul>
+      </div>
+
+      <hr class="divider" />
+      <div>
+        <h3>Tips</h3>
+        <ul>
+          <li>Be specific for better results.</li>
+          <li>Ensure <code>GEMINI_API_KEY</code> and <code>TAVILY_API_KEY</code> are configured.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header">
+        <h1>&#x1F9E0; Multi-Agent Research Studio</h1>
+        <p>Turn a topic into a clear, structured research report with a visible workflow for every agent.</p>
+      </header>
+
+      <div id="status-banner" class="banner info">
+        Type a research topic in the sidebar and click Generate report to start.
+      </div>
+
+      <section class="hero-card">
+        <h3 id="hero-title">What this app does</h3>
+        <p id="hero-subtitle">It runs a simple multi-agent research flow: search, read, write, and review.</p>
+      </section>
+
+      <section class="agent-grid">
+        <div class="agent-card">
+          <div class="agent-top">
+            <strong>Search Agent</strong>
+            <span id="badge-search" class="badge">Idle</span>
+          </div>
+          <div id="desc-search" class="tiny-muted">Finds the most relevant sources.</div>
+        </div>
+        <div class="agent-card">
+          <div class="agent-top">
+            <strong>Reader Agent</strong>
+            <span id="badge-reader" class="badge">Idle</span>
+          </div>
+          <div id="desc-reader" class="tiny-muted">Reads and extracts the best content.</div>
+        </div>
+        <div class="agent-card">
+          <div class="agent-top">
+            <strong>Writer Chain</strong>
+            <span id="badge-writer" class="badge">Idle</span>
+          </div>
+          <div id="desc-writer" class="tiny-muted">Builds a structured report.</div>
+        </div>
+        <div class="agent-card">
+          <div class="agent-top">
+            <strong>Critic Chain</strong>
+            <span id="badge-critic" class="badge">Idle</span>
+          </div>
+          <div id="desc-critic" class="tiny-muted">Reviews the report for quality.</div>
+        </div>
+      </section>
+
+      <section id="results-area" class="hidden">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="summary" type="button">Summary</button>
+          <button class="tab-btn" data-tab="report" type="button">Report</button>
+          <button class="tab-btn" data-tab="feedback" type="button">Feedback</button>
+        </div>
+
+        <div id="tab-summary" class="tab-panel active">
+          <div class="metrics">
+            <div class="metric-card">
+              <div class="metric-label">Topic</div>
+              <div id="metric-topic" class="metric-value">-</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Search Results</div>
+              <div id="metric-search" class="metric-value">Pending</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Scraped Content</div>
+              <div id="metric-scraped" class="metric-value">Pending</div>
+            </div>
+          </div>
+
+          <details open>
+            <summary>Search Highlights</summary>
+            <pre id="search-highlights" class="raw-text"></pre>
+          </details>
+
+          <details>
+            <summary>Scraped Content Preview</summary>
+            <pre id="scraped-preview" class="raw-text"></pre>
+          </details>
+        </div>
+
+        <div id="tab-report" class="tab-panel">
+          <div id="report-container"></div>
+        </div>
+
+        <div id="tab-feedback" class="tab-panel">
+          <div id="feedback-container"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById("research-form");
+    const topicInput = document.getElementById("topic-input");
+    const runBtn = document.getElementById("run-btn");
+    const statusBanner = document.getElementById("status-banner");
+    const heroTitle = document.getElementById("hero-title");
+    const heroSubtitle = document.getElementById("hero-subtitle");
+    const resultsArea = document.getElementById("results-area");
+
+    const stepKeys = ["search", "reader", "writer", "critic"];
+    const defaultDescriptions = {
+      search: "Finds the most relevant sources.",
+      reader: "Reads and extracts the best content.",
+      writer: "Builds a structured report.",
+      critic: "Reviews the report for quality.",
+    };
+    const doneDescriptions = {
+      search: "Completed source discovery.",
+      reader: "Completed content extraction.",
+      writer: "Completed report drafting.",
+      critic: "Completed feedback review.",
+    };
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function setBanner(kind, text) {
+      statusBanner.className = "banner " + kind;
+      statusBanner.textContent = text;
+    }
+
+    function setStepState(step, state, description) {
+      const badge = document.getElementById("badge-" + step);
+      const desc = document.getElementById("desc-" + step);
+      badge.className = "badge" + (state !== "idle" ? " " + state : "");
+      badge.textContent = state === "idle" ? "Idle" : state === "running" ? "Running" : state === "done" ? "Done" : "Error";
+      if (description) {
+        desc.textContent = description;
+      }
+    }
+
+    function resetUI(topic) {
+      stepKeys.forEach((k) => setStepState(k, "idle", defaultDescriptions[k]));
+      heroTitle.textContent = "Running research flow for: " + topic;
+      heroSubtitle.textContent = "Agents are gathering sources, scraping content, drafting, and reviewing.";
+      resultsArea.classList.remove("hidden");
+      document.getElementById("metric-topic").textContent = topic;
+      document.getElementById("metric-search").textContent = "Pending";
+      document.getElementById("metric-scraped").textContent = "Pending";
+      document.getElementById("search-highlights").textContent = "";
+      document.getElementById("scraped-preview").textContent = "";
+      document.getElementById("report-container").innerHTML = "";
+      document.getElementById("feedback-container").innerHTML = "";
+    }
+
+    function appendTextWithLinks(parent, text) {
+      const urlRegex = /(https?:\/\/[^\s)<>]+)/g;
+      let lastIdx = 0;
+      let match;
+      while ((match = urlRegex.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          parent.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+        }
+        const a = document.createElement("a");
+        a.href = match[1];
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = match[1];
+        parent.appendChild(a);
+        lastIdx = urlRegex.lastIndex;
+      }
+      if (lastIdx < text.length) {
+        parent.appendChild(document.createTextNode(text.slice(lastIdx)));
+      }
+    }
+
+    function renderFormattedText(container, rawText) {
+      container.innerHTML = "";
+      if (!rawText) {
+        const p = document.createElement("p");
+        p.textContent = "No content generated.";
+        container.appendChild(p);
+        return;
+      }
+
+      const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const headingPrefixes = ["introduction", "key findings", "conclusion", "sources", "strengths", "areas to improve", "one line verdict"];
+
+      let currentSection = document.createElement("div");
+      currentSection.className = "report-section";
+      let currentList = null;
+
+      function flushList() {
+        if (currentList) {
+          currentSection.appendChild(currentList);
+          currentList = null;
+        }
+      }
+
+      lines.forEach((rawLine) => {
+        const cleanHeading = rawLine.replace(/^#+\s*/, "").replace(/\*\*/g, "");
+        const lower = cleanHeading.toLowerCase();
+        const isHeading = headingPrefixes.some((prefix) => lower.startsWith(prefix)) || /^#{1,3}\s+/.test(rawLine);
+
+        if (isHeading) {
+          flushList();
+          if (currentSection.childNodes.length > 0) {
+            container.appendChild(currentSection);
+          }
+          currentSection = document.createElement("div");
+          currentSection.className = "report-section";
+          const h4 = document.createElement("h4");
+          h4.textContent = cleanHeading;
+          currentSection.appendChild(h4);
+        } else if (rawLine.startsWith("- ") || rawLine.startsWith("* ")) {
+          if (!currentList) {
+            currentList = document.createElement("ul");
+          }
+          const li = document.createElement("li");
+          appendTextWithLinks(li, rawLine.slice(2).replace(/\*\*/g, ""));
+          currentList.appendChild(li);
+        } else {
+          flushList();
+          const p = document.createElement("p");
+          appendTextWithLinks(p, rawLine.replace(/\*\*/g, ""));
+          currentSection.appendChild(p);
+        }
+      });
+
+      flushList();
+      if (currentSection.childNodes.length > 0) {
+        container.appendChild(currentSection);
+      }
+    }
+
+    function applyResult(result) {
+      if (result.search_results) {
+        document.getElementById("metric-search").textContent = "Collected";
+        document.getElementById("search-highlights").textContent = result.search_results.slice(0, 3000);
+      }
+      if (result.scraped_content) {
+        document.getElementById("metric-scraped").textContent = "Collected";
+        document.getElementById("scraped-preview").textContent = result.scraped_content.slice(0, 3000);
+      }
+      if (result.report) {
+        renderFormattedText(document.getElementById("report-container"), result.report);
+      }
+      if (result.feedback) {
+        renderFormattedText(document.getElementById("feedback-container"), result.feedback);
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const topic = topicInput.value.trim();
+      if (!topic) {
+        setBanner("error", "Please enter a research topic first.");
+        return;
+      }
+
+      runBtn.disabled = true;
+      runBtn.textContent = "Generating...";
+      setBanner("info", "Gathering information and writing your report...");
+      resetUI(topic);
+
+      try {
+        const response = await fetch("/api/research/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic }),
+        });
+
+        if (!response.ok) {
+          const errBody = await response.json().catch(() => ({}));
+          throw new Error(errBody.detail || "Request failed with status " + response.status);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const events = buffer.split("\n\n");
+          buffer = events.pop() || "";
+
+          for (const rawEvent of events) {
+            const line = rawEvent.split("\n").find((l) => l.startsWith("data: "));
+            if (!line) continue;
+            const payload = JSON.parse(line.slice(6));
+
+            if (payload.event === "step") {
+              if (payload.status === "running") {
+                setStepState(payload.step, "running", payload.message);
+                setBanner("info", payload.message);
+              } else if (payload.status === "done") {
+                setStepState(payload.step, "done", doneDescriptions[payload.step]);
+                if (payload.data) applyResult(payload.data);
+              }
+            } else if (payload.event === "complete") {
+              applyResult(payload.result || {});
+              heroTitle.textContent = "Research flow completed for: " + topic;
+              heroSubtitle.textContent = "Every agent has contributed to the final result.";
+              setBanner("success", "Research complete");
+            } else if (payload.event === "error") {
+              throw new Error(payload.message || "Research pipeline error");
+            }
+          }
+        }
+      } catch (err) {
+        setBanner("error", "Something went wrong while generating the report: " + err.message);
+        stepKeys.forEach((k) => {
+          const badge = document.getElementById("badge-" + k);
+          if (badge.classList.contains("running")) {
+            setStepState(k, "error", "Stopped due to an error.");
+          }
+        });
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Generate report";
+      }
+    });
+  </script>
+</body>
+</html>

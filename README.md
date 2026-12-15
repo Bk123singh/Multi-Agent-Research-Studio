@@ -1,24 +1,27 @@
 # Multi-Agent Research Studio
 
-A simple and user-friendly Streamlit app that turns a topic into a research report using a multi-agent workflow.
+A FastAPI + HTML/JS web application that turns a topic into a structured research report using a multi-agent workflow, ready for deployment on Vercel.
 
 ## Features
 
 - Enter a research topic from the sidebar
-- Run a pipeline with:
-  - web search
-  - URL scraping
-  - report writing
-  - critique feedback
-- View results in separate sections for summary, report, and feedback
+- Live step-by-step progress across four stages:
+  - **Search Agent**: web search via Tavily
+  - **Reader Agent**: URL selection and scraping
+  - **Writer Chain**: structured report drafting
+  - **Critic Chain**: quality evaluation and scoring
+- View results in separate tabs for **Summary**, **Report**, and **Feedback**
 
 ## Project Structure
 
-- app.py - Streamlit web interface
-- agents.py - agent and chain definitions
-- pipeline.py - main research workflow
-- tools.py - search and scraping tools
-- requirements.txt - Python dependencies
+- `app.py` - FastAPI entrypoint (`app = FastAPI()`) serving the API and static UI
+- `static/index.html` - Single-page HTML/CSS/JS frontend
+- `agents.py` - Gemini LLM, agents, and writer/critic chains
+- `pipeline.py` - synchronous and streaming multi-agent workflow
+- `tools.py` - Tavily search and URL scraping tools
+- `vercel.json` - Vercel function configuration (`maxDuration`)
+- `requirements.txt` - Python dependencies
+- `streamlit_app.py` - Legacy Streamlit UI backup (optional local use)
 
 ## Requirements
 
@@ -28,15 +31,13 @@ Make sure you have Python 3.10+ installed.
 
 1. Clone the project
 2. Create and activate a virtual environment
-3. Install dependencies
+3. Install dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
 ## Environment Variables
-
-This project expects API keys to be available in your environment.
 
 Create a `.env` file in the project root:
 
@@ -50,22 +51,16 @@ Do not commit `.env`. It is already excluded by `.gitignore`.
 ## Run Locally
 
 ```bash
-streamlit run app.py
+uvicorn app:app --reload
 ```
 
-Then open the local URL shown in the terminal.
+Then open `http://127.0.0.1:8000` in your browser.
 
-## Deployment
+## Deploy on Vercel
 
-This app can be deployed on platforms like:
-
-- Streamlit Cloud
-- Render
-- Railway
-
-For deployment, make sure to add the same environment variables in the hosting platform.
-
-## Notes
-
-- The app is designed to be simple and understandable for users.
-- It is intended for development and experimentation with multi-agent research workflows.
+1. Push your updated repository to GitHub.
+2. Import the repository in the Vercel dashboard (or run `vercel --prod`).
+3. In **Project Settings → Environment Variables**, add:
+   - `GEMINI_API_KEY`
+   - `TAVILY_API_KEY`
+4. Deploy. Vercel automatically detects `app.py` (`app = FastAPI()`) and installs `requirements.txt`.

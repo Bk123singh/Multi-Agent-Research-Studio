@@ -1,41 +1,49 @@
-from langchain.agents import create_agent
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.output_parsers import StrOutputParser
-from tools import web_search, scrape_url
-from dotenv import load_dotenv
 import os
+from functools import lru_cache
+
+from dotenv import load_dotenv
+from langchain.agents import create_agent
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+from tools import scrape_url, web_search
+
 load_dotenv()
 
-#Model setup
 
-llm = ChatGoogleGenerativeAI(
-    model="gemini-2.5-flash",
-    temperature=0,
-    google_api_key=os.getenv("GEMINI_API_KEY"),
-)
+@lru_cache(maxsize=1)
+def get_llm() -> ChatGoogleGenerativeAI:
+    """Return a cached Gemini LLM instance after validating GEMINI_API_KEY."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is not set in the environment.")
+    return ChatGoogleGenerativeAI(
+        model="gemini-2.5-flash",
+        temperature=0,
+        google_api_key=api_key,
+    )
 
-# 1st agent
 
 def build_search_agent():
-    return create_agent(
-        model=llm,
-        tools=[web_search]
-    )
-    
-# 2nd agent
+    """Build the search agent equipped with web search."""
+    return create_agent(model=get_llm(), tools=[web_search])
 
-def buil_reader_agent():
-    return create_agent(
-        model=llm,
-        tools=[scrape_url]
-    )    
-    
-# Writer chain 
+
+def build_reader_agent():
+    """Build the reader agent equipped with URL scraping."""
+    return create_agent(model=get_llm(), tools=[scrape_url])
+
+
+# Backwards-compatible alias for existing callers
+buil_reader_agent = build_reader_agent
+
 
 writer_prompt = ChatPromptTemplate.from_messages([
     ("system", "You are an expert research writer. Write clear, structured and insightful reports."),
-    ("human", """Write a detailed research report on the topic below.
+    (
+        "human",
+        """Write a detailed research report on the topic below.
 
 Topic: {topic}
 
@@ -48,17 +56,16 @@ Structure the report as:
 - Conclusion
 - Sources (list all URLs found in the research)
 
-Be detailed, factual and professional."""),
-])  
+Be detailed, factual and professional.""",
+    ),
+])
 
-writer_chain=writer_prompt | llm | StrOutputParser()
-
-
-# Critic Chain
 
 critic_prompt = ChatPromptTemplate.from_messages([
-     ("system", "You are a sharp and constructive research critic. Be honest and specific."),
-    ("human", """Review the research report below and evaluate it strictly.
+    ("system", "You are a sharp and constructive research critic. Be honest and specific."),
+    (
+        "human",
+        """Review the research report below and evaluate it strictly.
 
 Report:
 {report}
@@ -76,7 +83,16 @@ Areas to Improve:
 - ...
 
 One line verdict:
-..."""),
+...""",
+    ),
 ])
 
-critic_chain = critic_prompt | llm | StrOutputParser()
+
+def get_writer_chain():
+    """Return the writer LCEL chain."""
+    return writer_prompt | get_llm() | StrOutputParser()
+
+
+def get_critic_chain():
+    """Return the critic LCEL chain."""
+    return critic_prompt | get_llm() | StrOutputParser()
